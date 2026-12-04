@@ -20,8 +20,9 @@ class ServiceTypesScreen extends StatelessWidget {
       builder: (_) => _ServiceTypeDialog(
         existing: existing,
         suggestedOrder: existing?.sortOrder ?? state.serviceTypes.length,
-        existingCodes:
-            state.serviceTypes.map((type) => type.code).toList(growable: false),
+        existingCodes: state.serviceTypes
+            .map((type) => type.code)
+            .toList(growable: false),
       ),
     );
     if (result == null || !context.mounted) return;
@@ -339,7 +340,8 @@ class _ServiceTypeDialogState extends State<_ServiceTypeDialog> {
       setState(() => _error = 'Kode maksimal 6 karakter.');
       return;
     }
-    final duplicate = widget.existingCodes.any((value) => value == code) &&
+    final duplicate =
+        widget.existingCodes.any((value) => value == code) &&
         code != widget.existing?.code;
     if (duplicate) {
       setState(() => _error = 'Kode "$code" sudah dipakai.');

@@ -26,6 +26,34 @@ class ReportRepository {
     return db.insert('service_types', type.toMap());
   }
 
+  /// Menyimpan atau memperbarui jenis layanan berdasarkan kode.
+  Future<void> upsertServiceType(ServiceType type) async {
+    final db = await _database.database;
+    await db.insert(
+      'service_types',
+      type.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// Mengganti seluruh daftar jenis layanan dengan data dari cloud.
+  Future<void> replaceServiceTypes(List<ServiceType> types) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      await txn.delete('service_types');
+      var order = 0;
+      for (final type in types) {
+        await txn.insert('service_types', {
+          'code': type.code,
+          'name': type.name,
+          'color': type.color.toARGB32(),
+          'sort_order': type.sortOrder >= 0 ? type.sortOrder : order,
+        });
+        order++;
+      }
+    });
+  }
+
   Future<void> updateServiceType(ServiceType type) async {
     if (type.id == null) {
       throw ArgumentError('ServiceType.id wajib ada saat memperbarui.');
@@ -42,6 +70,11 @@ class ReportRepository {
   Future<void> deleteServiceType(int id) async {
     final db = await _database.database;
     await db.delete('service_types', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> deleteAllServiceTypes() async {
+    final db = await _database.database;
+    await db.delete('service_types');
   }
 
   Future<List<DailyReport>> getReportsForMonth(DateTime month) async {

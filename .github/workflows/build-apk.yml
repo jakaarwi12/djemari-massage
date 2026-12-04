@@ -109,6 +109,38 @@ jobs:
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           find android/app/src/main/res -name 'ic_launcher.png' | sort
 
+      - name: Siapkan splash native
+        run: |
+          set -e
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/values
+          cp assets/icon/ic_launcher_192.png android/app/src/main/res/drawable/launch_logo.png
+          cat > android/app/src/main/res/drawable/launch_background.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@color/launch_bg"/>
+              <item>
+                  <bitmap android:gravity="center" android:src="@drawable/launch_logo"/>
+              </item>
+          </layer-list>
+          XML
+          sed -i 's/^          //' android/app/src/main/res/drawable/launch_background.xml
+          cat > android/app/src/main/res/values/colors.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="launch_bg">#063E35</color>
+          </resources>
+          XML
+          sed -i 's/^          //' android/app/src/main/res/values/colors.xml
+
+      - name: Pasang konfigurasi Firebase
+        run: |
+          if [ -f firebase/google-services.json ]; then
+            cp firebase/google-services.json android/app/google-services.json
+            python3 tool/ci/patch_firebase.py
+          else
+            echo "::warning::firebase/google-services.json belum ada. Build berjalan dalam mode lokal tanpa login cloud."
+          fi
+
       - name: Naikkan compileSdk / targetSdk ke 36
         run: |
           for f in android/app/build.gradle.kts android/app/build.gradle; do

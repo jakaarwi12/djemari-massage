@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -5,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../providers/app_state.dart';
+import '../services/auth_service.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
@@ -143,6 +145,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
   }
 
+  Future<void> _syncNow(AppState state) async {
+    await state.refresh();
+    if (!mounted) return;
+    final error = state.syncError;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            error == null
+                ? 'Sinkronisasi selesai. Data sudah aman di cloud.'
+                : error,
+          ),
+        ),
+      );
+  }
+
+  Future<void> _signOut() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: Container(
+          width: 56,
+          height: 56,
+          decoration: const BoxDecoration(
+            color: AppColors.mint,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.logout_rounded,
+            color: AppColors.primary,
+            size: 27,
+          ),
+        ),
+        title: const Text('Keluar dari akun?'),
+        content: const Text(
+          'Data tetap tersimpan di Firebase. Masuk lagi dengan akun yang sama '
+          'untuk melanjutkan.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, height: 1.5),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              minimumSize: const Size(0, 44),
+            ),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+    await AuthService.instance.signOut();
+  }
+
   Future<void> _showAbout() async {
     await showDialog<void>(
       context: context,
@@ -225,6 +290,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               name: state.ownerName,
               version: _version,
               onEdit: () => _editOwner(state),
+            ),
+            const SizedBox(height: 12),
+            _AccountCard(
+              user: AuthService.instance.currentUser,
+              cloudEnabled: state.cloudEnabled,
+              syncing: state.syncing,
+              syncError: state.syncError,
+              lastSyncedAt: state.lastSyncedAt,
+              onSync: () => _syncNow(state),
+              onLogout: _signOut,
             ),
             const SizedBox(height: 24),
             const _SectionLabel('Data catatan'),
@@ -419,6 +494,203 @@ class _ProfileCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({
+    required this.user,
+    required this.cloudEnabled,
+    required this.syncing,
+    required this.syncError,
+    required this.lastSyncedAt,
+    required this.onSync,
+    required this.onLogout,
+  });
+
+  final User? user;
+  final bool cloudEnabled;
+  final bool syncing;
+  final String? syncError;
+  final DateTime? lastSyncedAt;
+  final Future<void> Function() onSync;
+  final Future<void> Function() onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (user?.displayName?.trim().isNotEmpty == true)
+        ? user!.displayName!.trim()
+        : (user?.email?.split('@').first ?? 'Pengguna Djemari');
+    final email = user?.email ?? 'Mode lokal';
+    final initial = name.isEmpty ? 'D' : name.substring(0, 1).toUpperCase();
+
+    String status;
+    Color statusColor;
+    if (!cloudEnabled) {
+      status = 'Mode lokal • belum tersambung Firebase';
+      statusColor = AppColors.muted;
+    } else if (syncing) {
+      status = 'Menyinkronkan data...';
+      statusColor = AppColors.accent;
+    } else if (syncError != null) {
+      status = syncError!;
+      statusColor = AppColors.danger;
+    } else if (lastSyncedAt != null) {
+      final time = lastSyncedAt!;
+      final hh = time.hour.toString().padLeft(2, '0');
+      final mm = time.minute.toString().padLeft(2, '0');
+      status = 'Tersinkron ke cloud • $hh:$mm';
+      statusColor = AppColors.primary;
+    } else {
+      status = 'Siap tersinkron ke cloud';
+      statusColor = AppColors.primary;
+    }
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: AppColors.mint,
+                  shape: BoxShape.circle,
+                  image: user?.photoURL != null
+                      ? DecorationImage(
+                          image: NetworkImage(user!.photoURL!),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: user?.photoURL == null
+                    ? Text(
+                        initial,
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDark,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 9.5,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (cloudEnabled)
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: statusColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  cloudEnabled
+                      ? (syncError != null
+                            ? Icons.cloud_off_rounded
+                            : Icons.cloud_done_rounded)
+                      : Icons.phone_android_rounded,
+                  size: 14,
+                  color: statusColor,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    status,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 9,
+                      height: 1.35,
+                      color: statusColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (cloudEnabled)
+                TextButton.icon(
+                  onPressed: syncing ? null : () => onSync(),
+                  icon: const Icon(Icons.sync_rounded, size: 16),
+                  label: const Text('Sinkron'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                ),
+              if (user != null)
+                TextButton.icon(
+                  onPressed: () => onLogout(),
+                  icon: const Icon(
+                    Icons.logout_rounded,
+                    size: 15,
+                    color: AppColors.danger,
+                  ),
+                  label: const Text(
+                    'Keluar',
+                    style: TextStyle(color: AppColors.danger),
+                  ),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -66,81 +66,83 @@ class AppTheme {
     );
 
     return base.copyWith(
-      textTheme: base.textTheme.copyWith(
-        displaySmall: const TextStyle(
-          fontSize: 32,
-          fontWeight: FontWeight.w700,
-          height: 1.1,
-          letterSpacing: -1.1,
-          color: AppColors.ink,
-        ),
-        headlineMedium: const TextStyle(
-          fontSize: 25,
-          fontWeight: FontWeight.w700,
-          height: 1.18,
-          letterSpacing: -0.7,
-          color: AppColors.ink,
-        ),
-        headlineSmall: const TextStyle(
-          fontSize: 21,
-          fontWeight: FontWeight.w700,
-          height: 1.2,
-          letterSpacing: -0.4,
-          color: AppColors.ink,
-        ),
-        titleLarge: const TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
-          height: 1.25,
-          color: AppColors.ink,
-        ),
-        titleMedium: const TextStyle(
-          fontSize: 14.5,
-          fontWeight: FontWeight.w600,
-          height: 1.3,
-          color: AppColors.ink,
-        ),
-        titleSmall: const TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          height: 1.3,
-          color: AppColors.ink,
-        ),
-        bodyLarge: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          height: 1.5,
-          color: AppColors.ink,
-        ),
-        bodyMedium: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w400,
-          height: 1.5,
-          color: AppColors.inkSoft,
-        ),
-        bodySmall: const TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w400,
-          height: 1.4,
-          color: AppColors.muted,
-        ),
-        labelLarge: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
-        ),
-        labelMedium: const TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          color: AppColors.inkSoft,
-        ),
-        labelSmall: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.2,
-          color: AppColors.muted,
-        ),
-      ).apply(fontFamily: 'Poppins'),
+      textTheme: base.textTheme
+          .copyWith(
+            displaySmall: const TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w700,
+              height: 1.1,
+              letterSpacing: -1.1,
+              color: AppColors.ink,
+            ),
+            headlineMedium: const TextStyle(
+              fontSize: 25,
+              fontWeight: FontWeight.w700,
+              height: 1.18,
+              letterSpacing: -0.7,
+              color: AppColors.ink,
+            ),
+            headlineSmall: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+              letterSpacing: -0.4,
+              color: AppColors.ink,
+            ),
+            titleLarge: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+              color: AppColors.ink,
+            ),
+            titleMedium: const TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+              color: AppColors.ink,
+            ),
+            titleSmall: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+              color: AppColors.ink,
+            ),
+            bodyLarge: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              height: 1.5,
+              color: AppColors.ink,
+            ),
+            bodyMedium: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+              height: 1.5,
+              color: AppColors.inkSoft,
+            ),
+            bodySmall: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w400,
+              height: 1.4,
+              color: AppColors.muted,
+            ),
+            labelLarge: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+            ),
+            labelMedium: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.inkSoft,
+            ),
+            labelSmall: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.2,
+              color: AppColors.muted,
+            ),
+          )
+          .apply(fontFamily: 'Poppins'),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.bg,
         surfaceTintColor: Colors.transparent,
