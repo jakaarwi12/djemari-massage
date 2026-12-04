@@ -6,14 +6,21 @@ melihat detail layanan tiap tanggal.
 
 ## Fitur
 
+- **Splash screen baru** dengan logo Djemari, animasi halus, dan latar zamrud.
+- **Login aman**: masuk dengan **akun Google** atau **email/password**.
+- **Data terpisah per akun**: setiap pengguna punya ruang data sendiri di
+  Firestore (`djemari_users/{uid}`) dan database lokal sendiri.
+- **Sinkronisasi cloud**: data tersimpan di Firestore dan tetap bisa dibuka
+  offline karena ada cache SQLite di perangkat.
 - **Dashboard modern** dengan ringkasan total layanan, hari aktif, rata-rata
   per hari, grafik aktivitas harian, dan distribusi jenis layanan.
-- **Catat per tanggal**: pilih jenis refleksi (Ps, Pso, Re, Twp, Twp+, Tw, Reo,
-  PPR, Kp, S, L), atur jumlahnya dengan tombol − / +, lalu simpan.
+- **Catat per tanggal** dengan daftar menu Djemari Massage (Refleksi, Pijat
+  Sehat, Totok Wajah, Totok Wajah Prima, Terapi V Prima, Kerik Prima, Pijat
+  Panggil Rumah, Pijat Panggil Hotel), atur jumlahnya dengan tombol − / +.
 - **Rekap per bulan**: pemilih bulan dengan panah dan kalender; daftar catatan
   lengkap dengan total kumulatif dalam tanda kurung (seperti catatan manual).
 - **Ubah & hapus** catatan lewat ketukan atau geser ke kiri.
-- **Kelola jenis refleksi**: tambah kode baru, ganti nama, warna, atau hapus.
+- **Kelola jenis layanan**: tambah kode baru, ganti nama, warna, atau hapus.
 - **Ekspor data**: salin cadangan JSON ke clipboard.
 - **Pembaruan otomatis**: aplikasi mengecek GitHub Releases saat dibuka dan
   menawarkan unduhan APK baru langsung dari dalam aplikasi.
@@ -24,9 +31,9 @@ Satu tanggal menyimpan satu catatan. Contoh:
 
 | Tanggal | Layanan | Total | Kumulatif |
 | --- | --- | --- | --- |
-| 1 | Ps ×2, Pso ×1 | 3 | (3) |
-| 2 | Pso ×2, Ps ×1, Re ×1 | 4 | (7) |
-| 4 | Ps ×2, Re ×1, Twp ×1 | 4 | (11) |
+| 1 | RF60 ×2, PS90 ×1 | 3 | (3) |
+| 2 | PS90 ×2, RF60 ×1, TW60 ×1 | 4 | (7) |
+| 4 | RF90 ×2, TW60 ×1, KR90 ×1 | 4 | (11) |
 
 Angka dalam tanda kurung adalah total kumulatif layanan sejak awal bulan.
 
@@ -37,10 +44,15 @@ Proyek ini dibangun otomatis lewat GitHub Actions
 Linux x64. Setiap push ke `main` akan:
 
 1. Menyiapkan folder `android/` dengan `flutter create`.
-2. Memasang manifest, ikon, dan konfigurasi tanda tangan release.
-3. Menjalankan `flutter analyze` dan `flutter build apk --release`.
-4. Menerbitkan APK ke GitHub Releases dengan tag `v<versi>`.
-5. Memperbarui `version.json` untuk cadangan cek pembaruan.
+2. Memasang manifest, ikon, splash native, dan konfigurasi tanda tangan.
+3. Memasang `firebase/google-services.json` (kalau ada) dan plugin Google
+   Services.
+4. Menjalankan `flutter analyze` dan `flutter build apk --release`.
+5. Menerbitkan APK ke GitHub Releases dengan tag `v<versi>`.
+6. Memperbarui `version.json` untuk cadangan cek pembaruan.
+
+Tanpa `firebase/google-services.json`, build tetap berhasil tetapi aplikasi
+berjalan dalam mode lokal tanpa login cloud.
 
 Untuk merilis versi baru, naikkan `version` di `pubspec.yaml`, misalnya dari
 `1.0.0+1` menjadi `1.0.1+2`, lalu push ke `main`. Build number (`+2`) harus
@@ -67,21 +79,32 @@ lib/
   models/        ServiceType, DailyReport, TypeUsage
   providers/     AppState (state tunggal aplikasi)
   screens/       dashboard, riwayat, form catatan, pengaturan, jenis layanan
-  services/      pemeriksa pembaruan GitHub Releases
+  services/      login, sinkronisasi Firestore, migrasi data, cek pembaruan
   theme/         warna, tipografi, komponen tema
   utils/         helper tanggal
   widgets/       kartu, pemilih bulan, kartu catatan, empty state
 ```
 
-Data disimpan lokal di SQLite (`djemari_massage.db`) dan tidak dikirim ke
-server mana pun.
+Data disimpan di SQLite lokal (satu file per akun) **dan** disinkronkan ke
+Firestore. Struktur cloud:
+
+```
+djemari_users/{uid}/reports/{yyyy-MM-dd}
+djemari_users/{uid}/serviceTypes/{kode}
+```
+
+Aturan keamanan Firestore membatasi setiap pengguna hanya bisa membaca dan
+menulis foldernya sendiri. Panduan setup ada di
+[`FIREBASE_SETUP.md`](FIREBASE_SETUP.md).
 
 ## Logo
 
-Logo dibuat khusus untuk aplikasi ini (bukan aset berlisensi pihak ketiga),
-dengan ikon garis bertema pijat/relaksasi. File sumber ada di
-`assets/icon/logo_master.png`; ukuran launcher 48–192 px ada di folder yang
-sama.
+Logo Djemari Massage berasal dari file yang diberikan pemilik proyek. Aset
+aplikasi:
+
+- `assets/branding/logo_full.png` — logo lengkap untuk splash dan login.
+- `assets/branding/logo_mark.png` — emblem untuk ikon.
+- `assets/icon/ic_launcher_*.png` — ikon launcher 48–512 px.
 
 ## Lisensi
 
