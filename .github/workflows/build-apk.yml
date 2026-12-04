@@ -1,0 +1,228 @@
+name: Build & Release APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build APK & Rilis
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Siapkan Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.7"
+          channel: stable
+          cache: true
+
+      - name: Lengkapi folder Android
+        run: |
+          mkdir -p /tmp/app-backup
+          rsync -a lib assets pubspec.yaml analysis_options.yaml README.md version.json /tmp/app-backup/
+          flutter create . --project-name djemari_massage --org com.arwis --platforms=android
+          rsync -a --delete /tmp/app-backup/lib/ lib/
+          rsync -a --delete /tmp/app-backup/assets/ assets/
+          cp /tmp/app-backup/pubspec.yaml /tmp/app-backup/analysis_options.yaml \
+             /tmp/app-backup/README.md /tmp/app-backup/version.json .
+          rm -f test/widget_test.dart
+
+      - name: Tulis AndroidManifest
+        run: |
+          mkdir -p android/app/src/main
+          cat > android/app/src/main/AndroidManifest.xml <<'MANIFEST'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+
+              <application
+                  android:label="Djemari Massage"
+                  android:name="${applicationName}"
+                  android:icon="@mipmap/ic_launcher">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTop"
+                      android:taskAffinity=""
+                      android:theme="@style/LaunchTheme"
+                      android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+                      android:hardwareAccelerated="true"
+                      android:windowSoftInputMode="adjustResize">
+                      <meta-data
+                        android:name="io.flutter.embedding.android.NormalTheme"
+                        android:resource="@style/NormalTheme"
+                        />
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+                  <meta-data
+                      android:name="flutterEmbedding"
+                      android:value="2"/>
+              </application>
+
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.VIEW"/>
+                      <data android:scheme="https"/>
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.PROCESS_TEXT"/>
+                      <data android:mimeType="text/plain"/>
+                  </intent>
+              </queries>
+          </manifest>
+          MANIFEST
+          sed -i 's/^          //' android/app/src/main/AndroidManifest.xml
+
+      - name: Pasang ikon aplikasi
+        run: |
+          set -e
+          declare -A DENSITY=( [48]=mdpi [72]=hdpi [96]=xhdpi [144]=xxhdpi [192]=xxxhdpi )
+          for px in 48 72 96 144 192; do
+            d="${DENSITY[$px]}"
+            mkdir -p "android/app/src/main/res/mipmap-$d"
+            cp "assets/icon/ic_launcher_$px.png" "android/app/src/main/res/mipmap-$d/ic_launcher.png"
+          done
+          # Pastikan ikon PNG kita yang dipakai, bukan adaptive icon bawaan.
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          find android/app/src/main/res -name 'ic_launcher.png' | sort
+
+      - name: Naikkan compileSdk / targetSdk ke 36
+        run: |
+          for f in android/app/build.gradle.kts android/app/build.gradle; do
+            [ -f "$f" ] || continue
+            sed -i 's/compileSdk = flutter\.compileSdkVersion/compileSdk = 36/' "$f"
+            sed -i 's/targetSdk = flutter\.targetSdkVersion/targetSdk = 36/' "$f"
+            sed -i 's/compileSdkVersion flutter\.compileSdkVersion/compileSdkVersion 36/' "$f"
+            sed -i 's/targetSdkVersion flutter\.targetSdkVersion/targetSdkVersion 36/' "$f"
+            sed -i -E 's/compileSdkVersion[[:space:]]+[0-9]+/compileSdkVersion 36/g' "$f"
+            sed -i -E 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/g' "$f"
+            sed -i -E 's/targetSdkVersion[[:space:]]+[0-9]+/targetSdkVersion 36/g' "$f"
+            sed -i -E 's/targetSdk[[:space:]]*=[[:space:]]*[0-9]+/targetSdk = 36/g' "$f"
+          done
+          echo "--- build.gradle aplikasi ---"
+          cat android/app/build.gradle.kts 2>/dev/null || cat android/app/build.gradle 2>/dev/null || true
+
+      - name: Siapkan keystore release
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 belum diisi."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/djemari-release.jks
+          python3 tool/ci/patch_android.py
+          grep -n "signingConfig" android/app/build.gradle.kts
+
+      - name: Ambil dependency
+        run: flutter pub get
+
+      - name: Samakan compileSdk semua plugin
+        run: |
+          count=0
+          while IFS= read -r f; do
+            sed -i -E \
+              -e 's/compileSdkVersion[[:space:]]+flutter\.compileSdkVersion/compileSdkVersion 36/g' \
+              -e 's/compileSdk[[:space:]]*=[[:space:]]*flutter\.compileSdkVersion/compileSdk = 36/g' \
+              -e 's/compileSdkVersion[[:space:]]+[0-9]+/compileSdkVersion 36/g' \
+              -e 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/g' \
+              "$f"
+            count=$((count + 1))
+          done < <(find "$HOME/.pub-cache/hosted/pub.dev" -path '*/android/build.gradle' -o -path '*/android/build.gradle.kts' 2>/dev/null)
+          echo "Plugin disesuaikan: $count file"
+
+      - name: Analisis kode
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build APK release
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: flutter build apk --release
+
+      - name: Verifikasi tanda tangan APK
+        run: |
+          echo "### Sertifikat penandatangan APK" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk \
+            | grep -E "Owner|SHA1|SHA-1" >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Siapkan file APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk djemari-massage.apk
+
+      - name: Baca versi dari pubspec
+        id: version
+        run: |
+          VERSION=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//' | cut -d'+' -f1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Versi: $VERSION"
+
+      - name: Simpan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: djemari-massage-apk
+          path: djemari-massage.apk
+          retention-days: 30
+
+      - name: Publikasikan ke Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Djemari Massage v${{ steps.version.outputs.version }}
+          body: |
+            Rilis otomatis Djemari Massage v${{ steps.version.outputs.version }}.
+
+            - **APK Android**: `djemari-massage.apk`
+            - **Pembaruan otomatis**: aplikasi akan menawarkan pembaruan ini
+              saat dibuka (jika versi lebih baru).
+            - Commit: `${{ github.sha }}`
+          files: djemari-massage.apk
+          fail_on_unmatched_files: true
+          make_latest: true
+
+      - name: Perbarui version.json
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cat > version.json <<EOF
+          {
+            "version": "${VERSION}",
+            "url": "https://github.com/jakaarwi12/djemari-massage/releases/latest/download/djemari-massage.apk",
+            "changelog": "Pembaruan Djemari Massage v${VERSION}."
+          }
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          if git diff --staged --quiet; then
+            echo "version.json tidak berubah."
+            exit 0
+          fi
+          git commit -m "chore: perbarui version.json ke v${VERSION} [skip ci]"
+          git push
