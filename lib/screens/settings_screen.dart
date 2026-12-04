@@ -154,9 +154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            error == null
-                ? 'Sinkronisasi selesai. Data sudah aman di cloud.'
-                : error,
+            error ?? 'Sinkronisasi selesai. Data sudah aman di cloud.',
           ),
         ),
       );

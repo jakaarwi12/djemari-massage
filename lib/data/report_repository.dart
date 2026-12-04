@@ -7,8 +7,7 @@ import 'app_database.dart';
 
 /// Semua akses data untuk catatan harian dan jenis layanan.
 class ReportRepository {
-  ReportRepository({AppDatabase? database})
-    : _database = database ?? AppDatabase.instance;
+  ReportRepository({required AppDatabase database}) : _database = database;
 
   final AppDatabase _database;
 

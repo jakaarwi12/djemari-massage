@@ -8,7 +8,6 @@ import '../models/daily_report.dart';
 import '../providers/app_state.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_widgets.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
 import 'report_form_screen.dart';
