@@ -11,7 +11,9 @@ import sys
 
 EXPECTED_PROJECT = "tutonapp"
 EXPECTED_PACKAGE = "com.arwis.djemari_massage"
-PATH = Path("android/app/google-services.json")
+PATH = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
+    "android/app/google-services.json"
+)
 
 
 def main() -> int:

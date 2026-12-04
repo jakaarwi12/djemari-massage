@@ -32,7 +32,7 @@ class AppState extends ChangeNotifier {
           repository ?? ReportRepository(database: AppDatabase.forUser(uid)),
       _sync = sync;
 
-  static const _ownerKey = 'owner_name';
+  String get _ownerKey => 'owner_name_$uid';
   static const _autoUpdateKey = 'auto_update';
 
   final String uid;
