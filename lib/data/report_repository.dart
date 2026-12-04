@@ -11,6 +11,8 @@ class ReportRepository {
 
   final AppDatabase _database;
 
+  AppDatabase get database => _database;
+
   Future<List<ServiceType>> getServiceTypes() async {
     final db = await _database.database;
     final rows = await db.query(

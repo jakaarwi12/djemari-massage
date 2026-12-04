@@ -218,18 +218,16 @@ class AppState extends ChangeNotifier {
     _notify();
 
     try {
-      await sync.migrateLegacyIfNeeded(_repository);
       final result = await sync.pullAll(_repository, replaceLocal: true);
 
-      // Akun baru: unggah data lokal (termasuk hasil migrasi) ke cloud.
+      // Akun baru/kosong: bawa data lama lalu unggah ke cloud.
       if (result.remoteReports == 0) {
+        await sync.migrateLegacyIfNeeded(_repository);
         final reports = await _repository.getAllReports();
         if (reports.isNotEmpty) await sync.pushReports(reports);
       }
-      if (result.remoteTypes == 0) {
-        final types = await _repository.getServiceTypes();
-        if (types.isNotEmpty) await sync.pushServiceTypes(types);
-      }
+      final types = await _repository.getServiceTypes();
+      if (types.isNotEmpty) await sync.pushServiceTypes(types);
 
       _lastSyncedAt = DateTime.now();
       _syncError = null;

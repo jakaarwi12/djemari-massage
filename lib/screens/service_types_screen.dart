@@ -413,7 +413,7 @@ class _ServiceTypeDialogState extends State<_ServiceTypeDialog> {
                     onChanged: (_) => setState(() => _error = null),
                     decoration: const InputDecoration(
                       labelText: 'Kode',
-                      hintText: 'Ps',
+                      hintText: 'RF60',
                       counterText: '',
                     ),
                   ),
@@ -426,7 +426,7 @@ class _ServiceTypeDialogState extends State<_ServiceTypeDialog> {
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Nama lengkap (opsional)',
-                hintText: 'Pijat punggung',
+                hintText: 'Refleksi 60 menit',
               ),
             ),
             const SizedBox(height: 14),
