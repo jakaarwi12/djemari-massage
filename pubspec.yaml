@@ -1,7 +1,7 @@
 name: djemari_massage
 description: "Djemari Massage - catatan harian terapi pijat refleksi, dikelompokkan per bulan."
 publish_to: "none"
-version: 1.1.3+5
+version: 1.1.4+6
 
 environment:
   sdk: ">=3.6.0 <4.0.0"

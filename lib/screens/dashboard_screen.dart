@@ -187,7 +187,7 @@ class _HeroHeader extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'Catatan refleksi harian',
+                            'Catatan point harian',
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 10,
