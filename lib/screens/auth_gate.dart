@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import '../services/auth_service.dart';
 import '../services/firebase_bootstrap.dart';
+import '../services/sync_service.dart';
 import 'login_screen.dart';
 import 'root_shell.dart';
 import 'splash_screen.dart';
@@ -33,7 +34,10 @@ class AuthGate extends StatelessWidget {
 
         return ChangeNotifierProvider<AppState>(
           key: ValueKey(user.uid),
-          create: (_) => AppState(uid: user.uid)..init(),
+          create: (_) => AppState(
+            uid: user.uid,
+            sync: SyncService(uid: user.uid),
+          )..init(),
           child: const RootShell(),
         );
       },
