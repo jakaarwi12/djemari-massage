@@ -305,7 +305,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _SettingsTile(
               icon: Icons.category_rounded,
               iconColor: AppColors.primary,
-              title: 'Jenis refleksi',
+              title: 'Jenis treatment',
               subtitle: '${state.serviceTypes.length} jenis layanan',
               onTap: () => Navigator.push(
                 context,

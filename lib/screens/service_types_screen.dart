@@ -132,7 +132,7 @@ class ServiceTypesScreen extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
-        title: const Text('Jenis refleksi'),
+        title: const Text('Jenis treatment'),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openEditor(context, state),
@@ -202,7 +202,7 @@ class ServiceTypesScreen extends StatelessWidget {
               icon: Icons.category_outlined,
               title: 'Belum ada jenis',
               message:
-                  'Tambahkan jenis refleksi dengan tombol di bawah agar bisa '
+                  'Tambahkan jenis treatment dengan tombol di bawah agar bisa '
                   'dipilih saat mencatat.',
             )
           else

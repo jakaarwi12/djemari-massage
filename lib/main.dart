@@ -14,6 +14,10 @@ import 'services/firebase_bootstrap.dart';
 import 'services/sync_service.dart';
 import 'theme/app_theme.dart';
 
+/// Splash ditahan sedikit lebih lama dari animasinya supaya logo Djemari
+/// sempat terlihat sebelum masuk ke aplikasi.
+const Duration _kSplashMinDuration = Duration(milliseconds: 3000);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
@@ -31,8 +35,23 @@ Future<void> main() async {
   runApp(const DjemariApp());
 }
 
-class DjemariApp extends StatelessWidget {
+class DjemariApp extends StatefulWidget {
   const DjemariApp({super.key});
+
+  @override
+  State<DjemariApp> createState() => _DjemariAppState();
+}
+
+class _DjemariAppState extends State<DjemariApp> {
+  bool _splashElapsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(_kSplashMinDuration, () {
+      if (mounted) setState(() => _splashElapsed = true);
+    });
+  }
 
   /// MaterialApp tunggal untuk semua keadaan. Provider AppState harus berada
   /// DI ATAS MaterialApp supaya halaman yang dibuka lewat Navigator (form
@@ -58,6 +77,7 @@ class DjemariApp extends StatelessWidget {
     // Mode lokal: konfigurasi Firebase belum tersedia. Aplikasi tetap bisa
     // dipakai dan data lama tidak hilang.
     if (!FirebaseBootstrap.available) {
+      if (!_splashElapsed) return _app(const SplashScreen());
       return ChangeNotifierProvider<AppState>(
         create: (_) => AppState(uid: 'local')..init(),
         child: _app(const RootShell()),
@@ -67,7 +87,8 @@ class DjemariApp extends StatelessWidget {
     return StreamBuilder<User?>(
       stream: AuthService.instance.authStateChanges,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        final waiting = snapshot.connectionState == ConnectionState.waiting;
+        if (waiting || !_splashElapsed) {
           return _app(const SplashScreen());
         }
 
