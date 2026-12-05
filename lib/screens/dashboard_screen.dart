@@ -77,9 +77,7 @@ class DashboardScreen extends StatelessWidget {
                       message:
                           'Belum ada layanan yang dicatat di '
                           '${monthYearLabel(state.selectedMonth)}. '
-                          'Mulai catat layanan pertama kamu.',
-                      actionLabel: 'Catat sekarang',
-                      onAction: () => onOpenReport(null),
+                          'Tekan tombol Catat di bawah untuk mulai.',
                     )
                   else
                     ...reports.reversed

@@ -235,10 +235,7 @@ class HistoryScreen extends StatelessWidget {
                   title: 'Belum ada catatan',
                   message:
                       'Tidak ada catatan di ${monthYearLabel(state.selectedMonth)}. '
-                      'Pilih bulan lain atau mulai catat layanan hari ini.',
-                  actionLabel: 'Catat sekarang',
-                  onAction: () =>
-                      onOpenReport(DailyReport(date: DateTime.now())),
+                      'Pilih bulan lain atau tekan tombol Catat di bawah.',
                 )
               else
                 ...reportWidgets,
