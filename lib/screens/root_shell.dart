@@ -91,7 +91,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     final state = context.watch<AppState>();
 
     if (!state.initialized) {
-      return const SplashScreen();
+      return const SplashScreen(animate: false);
     }
 
     if (state.initError != null && state.serviceTypes.isEmpty) {
