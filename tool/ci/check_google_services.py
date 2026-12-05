@@ -2,14 +2,14 @@
 """Validasi google-services.json sebelum build.
 
 Memastikan file yang dipasang memang untuk aplikasi Djemari di project
-Firebase `tutonapp`, bukan file apptuton.
+Firebase `djemari-63891`.
 """
 
 from pathlib import Path
 import json
 import sys
 
-EXPECTED_PROJECT = "tutonapp"
+EXPECTED_PROJECT = "djemari-63891"
 EXPECTED_PACKAGE = "com.arwis.djemari_massage"
 PATH = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
     "android/app/google-services.json"

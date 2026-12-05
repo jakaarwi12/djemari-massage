@@ -18,10 +18,10 @@ class AuthService {
 
   static final AuthService instance = AuthService._();
 
-  /// OAuth Web Client dari project Firebase `tutonapp`.
+  /// OAuth Web Client dari project Firebase `djemari-63891`.
   /// Client ID OAuth memang publik, bukan rahasia.
   static const String webClientId =
-      '172453362893-oikfh7og6klumqp51sk334hb8ienqosb.apps.googleusercontent.com';
+      '31783742820-i9c1rlm6h5635as71rbt8ov6i2g93uoe.apps.googleusercontent.com';
 
   FirebaseAuth get _auth => FirebaseAuth.instance;
 
@@ -157,7 +157,7 @@ class AuthService {
     }
     if (text.contains('ApiException: 10') || text.contains('DEVELOPER_ERROR')) {
       return 'Login Google belum siap. SHA-1 aplikasi belum terdaftar di '
-          'Firebase Console project tutonapp.';
+          'Firebase Console project djemari-63891.';
     }
     if (text.contains('ApiException: 12501') ||
         text.contains('SIGN_IN_CANCELLED')) {

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "31783742820",
+    "project_id": "djemari-63891",
+    "storage_bucket": "djemari-63891.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:31783742820:android:80731403bdbbebeb521e71",
+        "android_client_info": {
+          "package_name": "com.arwis.djemari_massage"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "31783742820-c26652rpulnegcaubrffcv9epcfra325.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.arwis.djemari_massage",
+            "certificate_hash": "2b2f1ebbe5c89f53f30c3b57732977262c88ab61"
+          }
+        },
+        {
+          "client_id": "31783742820-i9c1rlm6h5635as71rbt8ov6i2g93uoe.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD0g3aGoF2An_h78E2j49jOd3A9yQBs6eA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "31783742820-i9c1rlm6h5635as71rbt8ov6i2g93uoe.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
