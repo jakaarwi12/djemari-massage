@@ -1,7 +1,7 @@
 name: djemari_massage
 description: "Djemari Massage - catatan harian terapi pijat refleksi, dikelompokkan per bulan."
 publish_to: "none"
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
@@ -23,6 +23,10 @@ dependencies:
   open_filex: ^4.6.0
   url_launcher: ^6.3.1
   shared_preferences: ^2.3.3
+  firebase_core: ^3.8.1
+  firebase_auth: ^5.3.3
+  cloud_firestore: ^5.5.0
+  google_sign_in: ^6.2.2
 
 dev_dependencies:
   flutter_test:
@@ -33,6 +37,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/logo.png
+    - assets/branding/logo_full.png
+    - assets/branding/logo_mark.png
   fonts:
     - family: Poppins
       fonts:

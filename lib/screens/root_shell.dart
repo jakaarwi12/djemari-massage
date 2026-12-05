@@ -8,11 +8,11 @@ import '../models/daily_report.dart';
 import '../providers/app_state.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_widgets.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
 import 'report_form_screen.dart';
 import 'settings_screen.dart';
+import 'splash_screen.dart';
 
 class RootShell extends StatefulWidget {
   const RootShell({super.key});
@@ -91,7 +91,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     final state = context.watch<AppState>();
 
     if (!state.initialized) {
-      return const _SplashScreen();
+      return const SplashScreen();
     }
 
     if (state.initError != null && state.serviceTypes.isEmpty) {
@@ -247,73 +247,6 @@ class _NavItem extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SplashScreen extends StatelessWidget {
-  const _SplashScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: AppColors.primaryDark,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
-      child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppColors.primaryDeep,
-                AppColors.primaryDark,
-                AppColors.primary,
-              ],
-            ),
-          ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppLogo(size: 92),
-                const SizedBox(height: 18),
-                const Text(
-                  'Djemari Massage',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Catatan refleksi harian',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 11,
-                    color: Colors.white.withValues(alpha: 0.75),
-                  ),
-                ),
-                const SizedBox(height: 26),
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: Colors.white.withValues(alpha: 0.85),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
