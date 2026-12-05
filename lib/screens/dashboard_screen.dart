@@ -226,7 +226,7 @@ class _HeroHeader extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Sudah catat pijat hari ini?',
+                    'Sudah catat point hari ini?',
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 22,
