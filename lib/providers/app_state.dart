@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/app_database.dart';
 import '../data/report_repository.dart';
 import '../models/daily_report.dart';
+import '../models/revenue_config.dart';
 import '../models/service_type.dart';
 import '../models/type_usage.dart';
 import '../services/auth_service.dart';
@@ -33,6 +34,7 @@ class AppState extends ChangeNotifier {
       _sync = sync;
 
   String get _ownerKey => 'owner_name_$uid';
+  String get _revenueKey => 'revenue_rates_$uid';
   static const _autoUpdateKey = 'auto_update';
 
   final String uid;
@@ -53,6 +55,7 @@ class AppState extends ChangeNotifier {
   List<DateTime> _monthsWithData = const [];
   String _ownerName = 'Arwis';
   bool _autoUpdate = true;
+  RevenueConfig _revenue = RevenueConfig();
 
   bool get initialized => _initialized;
   bool get loading => _loading;
@@ -67,6 +70,7 @@ class AppState extends ChangeNotifier {
   List<DateTime> get monthsWithData => List.unmodifiable(_monthsWithData);
   String get ownerName => _ownerName;
   bool get autoUpdate => _autoUpdate;
+  RevenueConfig get revenue => _revenue;
 
   bool get selectedMonthIsCurrent =>
       isSameMonth(_selectedMonth, DateTime.now());
@@ -138,6 +142,54 @@ class AppState extends ChangeNotifier {
     return types.isEmpty ? null : types.first;
   }
 
+  /// Total point bulan terpilih (dipakai untuk menentukan rentang tarif).
+  int get monthlyPoints => totalServices;
+
+  /// Rincian estimasi pendapatan tiap treatment pada bulan terpilih.
+  List<RevenueUsage> get revenueUsages {
+    final totals = typeTotals;
+    final usages = <RevenueUsage>[];
+    totals.forEach((code, qty) {
+      usages.add(
+        RevenueUsage(
+          type: typeFor(code),
+          qty: qty,
+          rate: _revenue.rateFor(code, qty),
+          revenue: _revenue.revenueFor(code, qty),
+        ),
+      );
+    });
+    usages.sort((a, b) {
+      final byRevenue = b.revenue.compareTo(a.revenue);
+      if (byRevenue != 0) return byRevenue;
+      return a.type.sortOrder.compareTo(b.type.sortOrder);
+    });
+    return usages;
+  }
+
+  /// Estimasi total pendapatan bulan terpilih.
+  int get estimatedRevenue =>
+      revenueUsages.fold(0, (total, usage) => total + usage.revenue);
+
+  /// Estimasi pendapatan satu catatan, memakai rentang point bulan berjalan.
+  int revenueForReport(DailyReport report) {
+    final totals = typeTotals;
+    var total = 0;
+    for (final entry in report.activeItems) {
+      final monthQty = totals[entry.key] ?? entry.value;
+      total += entry.value * _revenue.rateFor(entry.key, monthQty);
+    }
+    return total;
+  }
+
+  int get todayRevenue {
+    final today = DateTime.now();
+    for (final report in _reports) {
+      if (isSameDay(report.date, today)) return revenueForReport(report);
+    }
+    return 0;
+  }
+
   ServiceType typeFor(String code) {
     for (final type in _serviceTypes) {
       if (type.code == code) return type;
@@ -189,6 +241,7 @@ class AppState extends ChangeNotifier {
           ? savedName
           : (firebaseName.isNotEmpty ? firebaseName : 'Arwis');
       _autoUpdate = prefs.getBool(_autoUpdateKey) ?? true;
+      _revenue = RevenueConfig.decode(prefs.getString(_revenueKey));
     } catch (error, stack) {
       _initError = error.toString();
       debugPrint('❌ Gagal menyiapkan database: $error\n$stack');
@@ -228,6 +281,18 @@ class AppState extends ChangeNotifier {
       }
       final types = await _repository.getServiceTypes();
       if (types.isNotEmpty) await sync.pushServiceTypes(types);
+
+      // Tarif pendapatan: pakai data cloud kalau ada, kalau belum unggah
+      // tarif lokal supaya setting pengguna ikut tersimpan.
+      final remoteRates = await sync.pullRevenueRates();
+      if (remoteRates != null && remoteRates.isNotEmpty) {
+        _revenue = RevenueConfig.merge(_revenue, remoteRates);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_revenueKey, _revenue.encode());
+        _notify();
+      } else {
+        await sync.pushRevenueRates(_revenue);
+      }
 
       _lastSyncedAt = DateTime.now();
       _syncError = null;
@@ -412,6 +477,37 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  /// Menyimpan tarif pendapatan satu treatment.
+  Future<void> setRevenueRates(String code, List<int> rates) async {
+    _revenue = _revenue.withRate(code, rates);
+    await _persistRevenue();
+    _pushRemote(() => _sync!.pushRevenueRates(_revenue));
+  }
+
+  /// Menyimpan banyak tarif sekaligus.
+  Future<void> setRevenueRatesBulk(Map<String, List<int>> rates) async {
+    var next = _revenue;
+    rates.forEach((code, value) {
+      next = next.withRate(code, value);
+    });
+    _revenue = next;
+    await _persistRevenue();
+    _pushRemote(() => _sync!.pushRevenueRates(_revenue));
+  }
+
+  /// Mengembalikan semua tarif ke nilai default pemilik.
+  Future<void> resetRevenueRates() async {
+    _revenue = RevenueConfig();
+    await _persistRevenue();
+    _pushRemote(() => _sync!.pushRevenueRates(_revenue));
+  }
+
+  Future<void> _persistRevenue() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_revenueKey, _revenue.encode());
+    _notify();
+  }
+
   Future<String> exportJson() async {
     final allReports = await _repository.getAllReports();
     final payload = <String, dynamic>{
@@ -419,6 +515,7 @@ class AppState extends ChangeNotifier {
       'uid': uid,
       'exportedAt': DateTime.now().toIso8601String(),
       'owner': _ownerName,
+      'revenueRates': _revenue.toJson(),
       'serviceTypes': _serviceTypes
           .map(
             (type) => {
