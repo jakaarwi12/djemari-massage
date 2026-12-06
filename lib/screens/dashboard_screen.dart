@@ -9,10 +9,12 @@ import '../models/daily_report.dart';
 import '../providers/app_state.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency.dart';
 import '../utils/date_helper.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/month_selector.dart';
 import '../widgets/report_card.dart';
+import 'revenue_settings_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
@@ -60,6 +62,8 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ),
                   _ActivityCard(state: state),
+                  const SizedBox(height: 14),
+                  _RevenueCard(state: state),
                   const SizedBox(height: 14),
                   _DistributionCard(state: state),
                   const SizedBox(height: 24),
@@ -483,6 +487,216 @@ class _ActivityCard extends StatelessWidget {
               height: 164,
               child: _DailyBarChart(totals: totals, month: state.selectedMonth),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RevenueCard extends StatelessWidget {
+  const _RevenueCard({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final usages = state.revenueUsages
+        .where((usage) => usage.qty > 0)
+        .toList(growable: false);
+    final hasMissingRate = usages.any((usage) => !usage.hasRate);
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Estimasi pendapatan',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Total point bulan ini × tarif',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const RevenueSettingsScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.tune_rounded, size: 15),
+                label: const Text('Atur'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 30),
+                  textStyle: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.primaryDark, AppColors.primary],
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  formatRupiah(state.estimatedRevenue),
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        '${state.monthlyPoints} point bulan ini',
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Hari ini ${formatRupiah(state.todayRevenue)}',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 9,
+                        color: Colors.white.withValues(alpha: 0.82),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (usages.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: AppColors.line),
+            const SizedBox(height: 12),
+            ...usages.map(
+              (usage) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: usage.type.color,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            usage.type.hasName
+                                ? '${usage.type.code} · ${usage.type.name}'
+                                : usage.type.code,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            usage.hasRate
+                                ? '${usage.qty} point × ${formatRupiah(usage.rate)}'
+                                : '${usage.qty} point · tarif belum diatur',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 8.5,
+                              color: usage.hasRate
+                                  ? AppColors.muted
+                                  : AppColors.danger,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      usage.hasRate ? formatRupiah(usage.revenue) : '—',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: usage.hasRate
+                            ? AppColors.primary
+                            : AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 12),
+            Text(
+              'Belum ada layanan yang dicatat bulan ini.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+          if (hasMissingRate) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Ada treatment yang tarifnya belum diatur. Ketuk "Atur" '
+              'untuk melengkapinya.',
+              style: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 8.5,
+                height: 1.45,
+                color: AppColors.danger,
+              ),
+            ),
+          ],
         ],
       ),
     );

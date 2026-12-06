@@ -392,8 +392,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                   const EmptyState(
                     icon: Icons.category_outlined,
                     title: 'Belum ada jenis layanan',
-                    message:
-                        'Tambahkan jenis treatment di Pengaturan terlebih dahulu.',
+                    message: 'Tambahkan jenis treatment di Pengaturan terlebih dahulu.',
                   )
                 else
                   GridView.builder(

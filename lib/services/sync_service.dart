@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/report_repository.dart';
 import '../models/daily_report.dart';
+import '../models/revenue_config.dart';
 import '../models/service_type.dart';
 import 'legacy_migration.dart';
 
@@ -155,6 +156,32 @@ class SyncService {
 
   Future<void> deleteServiceType(String code) =>
       _types.doc(_docId(code)).delete();
+
+  /// Tarif pendapatan tersimpan di dokumen utama pengguna.
+  Future<Map<String, List<int>>?> pullRevenueRates() async {
+    final snapshot = await _user.get(const GetOptions(source: Source.server));
+    final raw = snapshot.data()?['revenueRates'];
+    if (raw is! Map) return null;
+    final result = <String, List<int>>{};
+    raw.forEach((key, value) {
+      if (value is! List) return;
+      final code = key.toString().trim().toUpperCase();
+      if (code.isEmpty) return;
+      result[code] = value
+          .map(
+            (item) => item is num ? item.toInt() : int.tryParse('$item') ?? 0,
+          )
+          .toList();
+    });
+    return result;
+  }
+
+  Future<void> pushRevenueRates(RevenueConfig config) {
+    return _user.set(<String, dynamic>{
+      'revenueRates': config.toJson(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
 
   /// Menyalin data dari database lama (v1.0.0) ke akun pertama yang login.
   Future<void> migrateLegacyIfNeeded(ReportRepository repository) =>

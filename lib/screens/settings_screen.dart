@@ -9,7 +9,9 @@ import '../providers/app_state.dart';
 import '../services/auth_service.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency.dart';
 import '../widgets/app_widgets.dart';
+import 'revenue_settings_screen.dart';
 import 'service_types_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -310,6 +312,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ServiceTypesScreen()),
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.payments_outlined,
+              iconColor: AppColors.accent,
+              title: 'Pendapatan',
+              subtitle:
+                  '${formatRupiah(state.estimatedRevenue)} · atur tarif & rumus',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const RevenueSettingsScreen(),
+                ),
               ),
             ),
             _SettingsTile(
