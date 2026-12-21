@@ -26,15 +26,21 @@ const Map<String, List<int>> kDefaultRevenueRates = <String, List<int>>{
   // Menu Djemari Massage saat ini.
   'RF60': <int>[10500, 11250, 12500, 14250, 16500],
   'RF90': <int>[16050, 16800, 18050, 19800, 22050],
+  'RE60': <int>[10500, 11250, 12500, 14250, 16500],
+  'REO90': <int>[16050, 16800, 18050, 19800, 22050],
   'PS90': <int>[17400, 18150, 19400, 21150, 23400],
   'PS120': <int>[23550, 24300, 25550, 27300, 29550],
+  'PSO120': <int>[23350, 24300, 25550, 27300, 29550],
   'TW60': <int>[12600, 13350, 14600, 16350, 18600],
   'TWP90': <int>[22200, 22950, 24200, 25950, 28200],
   'TWP120': <int>[26250, 27000, 28250, 30000, 32250],
   'TV90': <int>[20700, 21450, 22700, 24450, 26700],
   'KR90': <int>[20700, 21450, 22700, 24450, 26700],
+  'KP90': <int>[20700, 21450, 22700, 24450, 26700],
   'PR90': <int>[20700, 21450, 22700, 24450, 26700],
+  'PPR90': <int>[20700, 21450, 22700, 24450, 26700],
   'PH90': <int>[20700, 21450, 22700, 24450, 26700],
+  'PPH90': <int>[20700, 21450, 22700, 24450, 26700],
   // Kode lama (data v1.0.0) supaya rekap lama tetap terhitung.
   'RE': <int>[10500, 11250, 12500, 14250, 16500],
   'REO': <int>[16050, 16800, 18050, 19800, 22050],
@@ -94,16 +100,20 @@ class RevenueConfig {
       rates[code.trim().toUpperCase()] ??
       List<int>.filled(kRevenueTierLabels.length, 0);
 
-  /// Tarif per point untuk total tertentu.
-  int rateFor(String code, int totalQty) {
-    if (totalQty <= 0) return 0;
-    return ratesFor(code)[tierIndexFor(totalQty)];
+  /// Tarif per point untuk treatment [code].
+  ///
+  /// Rentang tarif ditentukan dari [monthlyPoints], yaitu **total point
+  /// seluruh treatment** pada bulan terpilih (bukan point treatment itu
+  /// sendiri). Rentang yang sama dipakai untuk semua treatment.
+  int rateFor(String code, int monthlyPoints) {
+    if (monthlyPoints <= 0) return 0;
+    return ratesFor(code)[tierIndexFor(monthlyPoints)];
   }
 
-  /// `total point × tarif`.
-  int revenueFor(String code, int totalQty) {
-    if (totalQty <= 0) return 0;
-    return totalQty * rateFor(code, totalQty);
+  /// Pendapatan satu treatment: [qty] point × tarif rentang [monthlyPoints].
+  int revenueFor(String code, int qty, int monthlyPoints) {
+    if (qty <= 0 || monthlyPoints <= 0) return 0;
+    return qty * rateFor(code, monthlyPoints);
   }
 
   bool isConfigured(String code) => ratesFor(code).any((rate) => rate > 0);
@@ -166,15 +176,19 @@ class RevenueUsage {
   const RevenueUsage({
     required this.type,
     required this.qty,
+    required this.monthlyPoints,
     required this.rate,
     required this.revenue,
   });
 
   final ServiceType type;
   final int qty;
+
+  /// Total point seluruh treatment pada bulan terpilih.
+  final int monthlyPoints;
   final int rate;
   final int revenue;
 
   bool get hasRate => rate > 0;
-  String get tierLabel => RevenueConfig.tierLabelFor(qty);
+  String get tierLabel => RevenueConfig.tierLabelFor(monthlyPoints);
 }

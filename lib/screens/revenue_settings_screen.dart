@@ -27,7 +27,7 @@ class RevenueSettingsScreen extends StatelessWidget {
       builder: (_) => _RateDialog(
         type: type,
         rates: state.revenue.ratesFor(type.code),
-        qty: state.typeTotals[type.code] ?? 0,
+        monthlyPoints: state.monthlyPoints,
       ),
     );
     if (result == null || !context.mounted) return;
@@ -135,9 +135,10 @@ class RevenueSettingsScreen extends StatelessWidget {
                 SizedBox(width: 9),
                 Expanded(
                   child: Text(
-                    'Rumus: total point sebulan × tarif sesuai rentang. '
-                    'Ketuk salah satu treatment untuk mengubah 5 tarifnya '
-                    '(0-59, 60-69, 70-79, 80-89, 90+).',
+                    'Rumus: total point sebulan menentukan rentang tarif '
+                    '(0-59, 60-69, 70-79, 80-89, 90+). Rentang itu dipakai '
+                    'untuk semua treatment. Ketuk salah satu treatment untuk '
+                    'mengubah 5 tarifnya.',
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 10.5,
@@ -224,7 +225,7 @@ class RevenueSettingsScreen extends StatelessWidget {
                           Text(
                             qty == 0
                                 ? 'Belum dipakai bulan ini'
-                                : '$qty point · ${usage?.tierLabel ?? RevenueConfig.tierLabelFor(qty)} · ${usage != null && usage.hasRate ? '${formatRupiah(usage.rate)}/point' : 'tarif belum diatur'}',
+                                : '$qty point · rentang ${usage?.tierLabel ?? RevenueConfig.tierLabelFor(state.monthlyPoints)} · ${usage != null && usage.hasRate ? '${formatRupiah(usage.rate)}/point' : 'tarif belum diatur'}',
                             style: const TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 9.5,
@@ -367,12 +368,12 @@ class _RateDialog extends StatefulWidget {
   const _RateDialog({
     required this.type,
     required this.rates,
-    required this.qty,
+    required this.monthlyPoints,
   });
 
   final ServiceType type;
   final List<int> rates;
-  final int qty;
+  final int monthlyPoints;
 
   @override
   State<_RateDialog> createState() => _RateDialogState();
@@ -407,7 +408,8 @@ class _RateDialogState extends State<_RateDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final tierIndex = RevenueConfig.tierIndexFor(widget.qty);
+    final points = widget.monthlyPoints;
+    final tierIndex = RevenueConfig.tierIndexFor(points);
 
     return AlertDialog(
       title: Text('Tarif ${widget.type.code}'),
@@ -417,10 +419,11 @@ class _RateDialogState extends State<_RateDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.qty > 0
-                  ? 'Bulan ini ${widget.qty} point → rentang '
-                        '${kRevenueTierLabels[tierIndex]} dipakai.'
-                  : 'Belum dipakai bulan ini. Isi tarif untuk tiap rentang.',
+              points > 0
+                  ? 'Total bulan ini $points point → rentang '
+                        '${kRevenueTierLabels[tierIndex]} dipakai untuk semua '
+                        'treatment.'
+                  : 'Belum ada point bulan ini. Isi tarif untuk tiap rentang.',
               style: const TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 10.5,
@@ -438,7 +441,7 @@ class _RateDialogState extends State<_RateDialog> {
                   labelText: 'Rentang ${kRevenueTierLabels[i]}',
                   prefixText: 'Rp ',
                   hintText: '23550',
-                  helperText: i == tierIndex && widget.qty > 0
+                  helperText: i == tierIndex && points > 0
                       ? 'Dipakai bulan ini'
                       : null,
                 ),

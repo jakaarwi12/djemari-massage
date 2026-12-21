@@ -146,16 +146,21 @@ class AppState extends ChangeNotifier {
   int get monthlyPoints => totalServices;
 
   /// Rincian estimasi pendapatan tiap treatment pada bulan terpilih.
+  ///
+  /// Rentang tarif memakai [monthlyPoints] (total seluruh treatment sebulan),
+  /// lalu tarif rentang itu dipakai untuk semua treatment.
   List<RevenueUsage> get revenueUsages {
     final totals = typeTotals;
+    final points = monthlyPoints;
     final usages = <RevenueUsage>[];
     totals.forEach((code, qty) {
       usages.add(
         RevenueUsage(
           type: typeFor(code),
           qty: qty,
-          rate: _revenue.rateFor(code, qty),
-          revenue: _revenue.revenueFor(code, qty),
+          monthlyPoints: points,
+          rate: _revenue.rateFor(code, points),
+          revenue: _revenue.revenueFor(code, qty, points),
         ),
       );
     });
@@ -171,13 +176,13 @@ class AppState extends ChangeNotifier {
   int get estimatedRevenue =>
       revenueUsages.fold(0, (total, usage) => total + usage.revenue);
 
-  /// Estimasi pendapatan satu catatan, memakai rentang point bulan berjalan.
+  /// Estimasi pendapatan satu catatan, memakai rentang total point bulan
+  /// berjalan untuk semua treatment.
   int revenueForReport(DailyReport report) {
-    final totals = typeTotals;
+    final points = monthlyPoints;
     var total = 0;
     for (final entry in report.activeItems) {
-      final monthQty = totals[entry.key] ?? entry.value;
-      total += entry.value * _revenue.rateFor(entry.key, monthQty);
+      total += entry.value * _revenue.rateFor(entry.key, points);
     }
     return total;
   }

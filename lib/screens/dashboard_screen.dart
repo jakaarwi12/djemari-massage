@@ -522,7 +522,7 @@ class _RevenueCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Total point bulan ini × tarif',
+                      'Total point bulan ini × tarif rentang',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
